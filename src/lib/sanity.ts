@@ -75,6 +75,8 @@ export interface SanityCertification {
   institution_en: string;
   description_es: string;
   description_en: string;
+  icon?: string | { name: string } | null;
+  accent?: string | null;
 }
 
 export interface SanityTestimonial {
@@ -96,7 +98,6 @@ export interface SanityBusinessInfo {
   founderRole_es: string;
   founderRole_en: string;
   founderImage?: SanityImageSource;
-  heroImage?: SanityMediaItem;
   yearsExperience: number;
   projectsCompleted: number;
 }
@@ -141,11 +142,12 @@ const CONTENT_QUERY = `{
     _id, key, title_es, title_en, description_es, description_en, media[] ${MEDIA}
   },
   "certifications": *[_type == "certification"] | order(orderRank asc) {
-    _id, key, title_es, title_en, institution_es, institution_en, description_es, description_en
+    _id, key, title_es, title_en, institution_es, institution_en, description_es, description_en,
+    icon, accent
   },
   "business": *[_type == "businessInfo" && _id == "businessInfo"][0] {
     phone, email, location, instagram, facebook,
-    founderName, founderRole_es, founderRole_en, founderImage, heroImage,
+    founderName, founderRole_es, founderRole_en, founderImage,
     yearsExperience, projectsCompleted
   },
   "updatedAt": *[_type in ["project", "service", "certification", "businessInfo"]]
@@ -177,16 +179,6 @@ export const isVideo = (item: SanityMediaItem) => item._type === 'file';
 
 export const imagesOf = (media: SanityMediaItem[] | null | undefined) =>
   (media ?? []).filter((m) => !isVideo(m) && m.asset);
-
-export function heroImageOf({ business, projects }: SiteContent) {
-  if (business.heroImage?.asset) return { image: business.heroImage, project: null };
-  const project = projects.find((p) => p.key.trim() === 'Microcement') ?? projects[0];
-  return project ? { image: project.cover, project } : null;
-}
-
-export const HERO_WIDTHS = [480, 720, 960, 1280];
-export const HERO_RATIO = 4 / 5;
-export const HERO_SIZES = '(min-width: 1024px) 42vw, 100vw';
 
 export const telHref = (phone: string) =>
   `tel:+1${phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '')}`;

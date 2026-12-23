@@ -1,16 +1,5 @@
 import { LANG_PATHS } from '@/i18n';
-import {
-  HERO_RATIO,
-  HERO_SIZES,
-  HERO_WIDTHS,
-  type Lang,
-  type SiteContent,
-  heroImageOf,
-  localized,
-  responsiveImage,
-  telHref,
-  urlFor,
-} from '@/lib/sanity';
+import { type Lang, type SiteContent, localized, telHref, urlFor } from '@/lib/sanity';
 
 const ORIGIN = 'https://masterspacellc.com';
 const OG_IMAGE = `${ORIGIN}/og-image-custom.jpg`;
@@ -125,8 +114,6 @@ function buildSchema(lang: Lang, content: SiteContent) {
 export function buildHead(lang: Lang, content: SiteContent): string {
   const { title, description, ogLocale, ogAlt } = META[lang];
   const url = urlOf(lang);
-  const hero = heroImageOf(content);
-  const heroSet = hero && responsiveImage(hero.image, HERO_WIDTHS, HERO_RATIO);
   const property = (name: string, value: string) =>
     `<meta property="${name}" content="${esc(value)}" />`;
   const named = (name: string, value: string) => `<meta name="${name}" content="${esc(value)}" />`;
@@ -138,8 +125,6 @@ export function buildHead(lang: Lang, content: SiteContent): string {
     `<link rel="canonical" href="${url}" />`,
     ...LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${urlOf(l)}" />`),
     `<link rel="alternate" hreflang="x-default" href="${urlOf('es')}" />`,
-    heroSet &&
-      `<link rel="preload" as="image" href="${esc(heroSet.src)}" imagesrcset="${esc(heroSet.srcSet)}" imagesizes="${esc(HERO_SIZES)}" fetchpriority="high" />`,
     property('og:type', 'website'),
     property('og:site_name', 'Master Space LLC'),
     property('og:url', url),

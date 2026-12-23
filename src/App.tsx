@@ -29,8 +29,8 @@ function App() {
       <main id="contenido" tabIndex={-1} className="outline-none">
         <Hero />
         <Services onQuote={setService} />
-        <Portfolio />
         <About />
+        <Portfolio />
         <Certifications />
         {/* <Testimonials testimonials={...} /> */}
         <Contact service={service} onServiceChange={setService} />

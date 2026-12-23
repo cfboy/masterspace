@@ -24,7 +24,7 @@ MasterSpace LLC company website — a dark luxurious single-page site for a Puer
 
 ## Architecture
 
-Single-page scroll site with sections: Hero, Services, Portfolio, About, Certifications, Contact, Footer (Testimonials exists but is not mounted).
+Single-page scroll site with sections: Hero, Services, About, Portfolio, Certifications, Contact, Footer (Testimonials exists but is not mounted).
 
 Two Vite entries keep the Studio out of the public bundle: `index.html` → `src/main.tsx` (site) and `admin/index.html` → `src/admin.tsx` (Studio at `/admin`). Do not add `manualChunks` that group Sanity: it pulled the whole Studio into the public site before.
 
