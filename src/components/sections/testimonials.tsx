@@ -1,82 +1,34 @@
-import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { useLang } from '@/i18n';
+import { type SanityTestimonial, localized } from '@/lib/sanity';
 
-import { useSanity } from '@/hooks/use-sanity';
-import { type SanityTestimonial, fetchTestimonials, localized } from '@/lib/sanity';
-import { cn } from '@/lib/utils';
-
-export function Testimonials() {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.language as 'es' | 'en';
-  const { data: testimonials, loading } = useSanity(
-    useCallback(() => fetchTestimonials(), []),
-    'testimonials'
-  );
-  const [current, setCurrent] = useState(0);
-
-  if (loading || !testimonials || testimonials.length === 0) {
-    return null;
-  }
-
-  const item: SanityTestimonial = testimonials[current];
+/**
+ * Not mounted yet (see App.tsx). To publish it, add testimonials to CONTENT_QUERY in
+ * src/lib/sanity.ts and pass them in.
+ */
+export function Testimonials({ testimonials }: { testimonials: SanityTestimonial[] }) {
+  const { t } = useTranslation();
+  const lang = useLang();
+  if (testimonials.length === 0) return null;
 
   return (
-    <section id="testimonios" className="px-6 py-24 md:px-12 md:py-36">
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-20 flex items-center gap-6">
-          <span className="text-primary font-sans text-xs tracking-[0.25em] uppercase">
-            {t('nav.testimonials')}
-          </span>
-          <div className="bg-border h-px flex-1" />
-        </div>
-
-        <div className="grid grid-cols-1 gap-16 lg:grid-cols-[1fr_2fr] lg:gap-24">
-          <div className="flex flex-col justify-between gap-12">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={item._id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-              >
-                <p className="font-display text-primary text-xl">{item.name}</p>
-                <p className="text-muted-foreground mt-1 font-sans text-sm tracking-wide">
-                  {localized(item, 'project', lang)}
-                </p>
-              </motion.div>
-            </AnimatePresence>
-
-            <div className="flex items-center gap-4">
-              {testimonials.map((_: SanityTestimonial, i: number) => (
-                <button
-                  key={i}
-                  onClick={() => setCurrent(i)}
-                  aria-label={`Testimonio ${i + 1}`}
-                  className={cn(
-                    'h-px transition-all duration-300',
-                    i === current ? 'bg-primary w-10' : 'bg-border hover:bg-muted-foreground w-4'
-                  )}
-                />
-              ))}
-            </div>
-          </div>
-
-          <AnimatePresence mode="wait">
-            <motion.blockquote
-              key={item._id}
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-              className="font-display text-foreground text-2xl leading-snug italic md:text-3xl lg:text-4xl"
-            >
-              &ldquo;{localized(item, 'quote', lang)}&rdquo;
-            </motion.blockquote>
-          </AnimatePresence>
-        </div>
+    <section id="testimonios" aria-labelledby="testimonios-title" className="section-space">
+      <div className="shell">
+        <h2 id="testimonios-title" className="font-display text-3xl leading-tight md:text-5xl">
+          {t('nav.testimonials')}
+        </h2>
+        <ul className="mt-12 space-y-12">
+          {testimonials.map((item) => (
+            <li key={item._id}>
+              <blockquote className="font-display max-w-4xl text-2xl leading-snug md:text-3xl">
+                &ldquo;{localized(item, 'quote', lang)}&rdquo;
+              </blockquote>
+              <p className="text-primary mt-4 text-lg">{item.name}</p>
+              <p className="text-muted-foreground">{localized(item, 'project', lang)}</p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

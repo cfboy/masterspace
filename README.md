@@ -5,8 +5,8 @@ Dark luxurious single-page website for **MasterSpace LLC** — a Puerto Rico con
 ## Tech Stack
 
 - **Frontend**: React 19, TypeScript (strict), Vite 7
-- **Styling**: Tailwind CSS v4 with custom `@theme` tokens, Framer Motion
-- **CMS**: Sanity Studio (embedded at `/studio`)
+- **Styling**: Tailwind CSS v4 with custom `@theme` tokens
+- **CMS**: Sanity Studio (embedded at `/admin`)
 - **i18n**: react-i18next — Spanish (default) & English
 - **Package Manager**: pnpm
 
@@ -18,7 +18,7 @@ pnpm dev
 ```
 
 - Site: `http://localhost:5173/`
-- Sanity Studio: `http://localhost:5173/studio`
+- Sanity Studio: `http://localhost:5173/admin`
 
 ## Commands
 
@@ -36,10 +36,10 @@ src/
   components/
     sections/       # Hero, Services, About, Portfolio, etc.
     ui/             # Reusable UI components (shadcn/ui)
-  hooks/            # use-sanity, use-theme, use-scroll-spy, etc.
+  hooks/            # use-theme, use-scroll-spy, use-scrolled
   i18n/             # Translation files (es.json, en.json)
   lib/              # Utilities, Sanity client, constants
-  main.tsx          # Entry point — routes / vs /studio
+  main.tsx          # Entry point — routes / vs /admin
   App.tsx           # Main site layout
 sanity/
   schemas/          # Sanity document schemas
@@ -51,7 +51,7 @@ sanity.config.ts    # Sanity Studio configuration
 
 ## CMS
 
-Sanity Studio is embedded directly in the app at `/studio`. No separate process needed — `pnpm dev` serves both the site and Studio.
+Sanity Studio is embedded directly in the app at `/admin`. No separate process needed — `pnpm dev` serves both the site and Studio.
 
 **Schemas**: project, service, certification, testimonial — all with bilingual fields (ES/EN).
 
@@ -72,4 +72,6 @@ Sanity Studio is embedded directly in the app at `/studio`. No separate process 
 
 ## Deployment
 
-Ensure your hosting platform serves `index.html` for all routes (SPA fallback) so `/studio` works in production. Add your production domain to [Sanity CORS origins](https://www.sanity.io/manage) with credentials enabled.
+Netlify (`netlify.toml`) serves the prerendered `/` and `/en/`, routes `/admin/*` to the Studio and returns `404.html` for anything else.
+
+The build bakes Sanity content into the HTML. Visitors get CMS edits right away, but search engines see them after the next deploy: create a Netlify **build hook** and add it as a [Sanity webhook](https://www.sanity.io/manage) so publishing triggers a deploy. Add your production domain to the Sanity CORS origins with credentials enabled.

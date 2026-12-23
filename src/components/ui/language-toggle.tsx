@@ -1,35 +1,17 @@
-import { useTranslation } from 'react-i18next';
+import { LANG_PATHS, useLang } from '@/i18n';
 
-import { cn } from '@/lib/utils';
-
+/** Real links, so both languages are crawlable and shareable. */
 export function LanguageToggle() {
-  const { i18n } = useTranslation();
-  const isES = i18n.language === 'es';
+  const other = useLang() === 'es' ? 'en' : 'es';
 
   return (
-    <div className="border-border flex items-center overflow-hidden border font-sans text-sm">
-      <button
-        onClick={() => i18n.changeLanguage('es')}
-        className={cn(
-          'px-2.5 py-1 transition-colors',
-          isES
-            ? 'bg-primary text-primary-foreground'
-            : 'text-muted-foreground hover:text-foreground'
-        )}
-      >
-        ES
-      </button>
-      <button
-        onClick={() => i18n.changeLanguage('en')}
-        className={cn(
-          'px-2.5 py-1 transition-colors',
-          !isES
-            ? 'bg-primary text-primary-foreground'
-            : 'text-muted-foreground hover:text-foreground'
-        )}
-      >
-        EN
-      </button>
-    </div>
+    <a
+      href={LANG_PATHS[other]}
+      hrefLang={other}
+      lang={other}
+      className="hover:text-primary inline-flex min-h-11 items-center px-2 font-sans text-sm transition-colors"
+    >
+      {other === 'en' ? 'English' : 'Español'}
+    </a>
   );
 }

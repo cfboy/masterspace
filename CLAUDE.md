@@ -9,37 +9,41 @@ MasterSpace LLC company website — a dark luxurious single-page site for a Puer
 - React 19 + TypeScript (strict mode)
 - Vite 7 with `@tailwindcss/vite`
 - Tailwind CSS v4 with custom `@theme` tokens
-- Framer Motion for animations
+- CSS-only motion (no animation library on the public site)
 - shadcn/ui (new-york style) for components
 - react-i18next for bilingual support (ES/EN)
-- Sanity CMS (embedded Studio at `/studio`)
+- Sanity CMS (embedded Studio at `/admin`)
 - pnpm as package manager
 
 ## Commands
 
-- `pnpm dev` — Start dev server (site at `/`, Studio at `/studio`)
-- `pnpm build` — Type-check + production build
+- `pnpm dev` — Start dev server (site at `/` and `/en/`, Studio at `/admin`)
+- `pnpm build` — Type-check + production build + prerender (needs network access to Sanity)
 - `pnpm lint` — ESLint
 - `pnpm preview` — Preview production build
 
 ## Architecture
 
-Single-page scroll site with sections: Hero, Services, About, Portfolio, Certifications, Testimonials, Contact, Footer.
+Single-page scroll site with sections: Hero, Services, About, Portfolio, Certifications, Contact, Footer (Testimonials exists but is not mounted).
 
-Sanity Studio is embedded at `/studio` — routing is handled via pathname check in `src/main.tsx` (no router library). Dynamic imports ensure code splitting between the public site and Studio bundles.
+Two Vite entries keep the Studio out of the public bundle: `index.html` → `src/main.tsx` (site) and `admin/index.html` → `src/admin.tsx` (Studio at `/admin`). Do not add `manualChunks` that group Sanity: it pulled the whole Studio into the public site before.
+
+**Prerendering**: `scripts/prerender.mjs` renders `/` (es) and `/en/` (en) with live Sanity content into `dist/`, plus `404.html` and `sitemap.xml`. The browser hydrates that HTML and then checks Sanity for newer content. Components must be SSR-safe (no `window` during render).
+
+**SEO**: title, description, canonical, hreflang, Open Graph and JSON-LD live in `src/seo/head.ts`.
 
 ## CMS (Sanity)
 
-- **Studio route**: `/studio` (embedded in the React app)
+- **Studio route**: `/admin`
 - **Project ID**: `ls1g2tok`
 - **Dataset**: `production`
-- **Config**: `sanity.config.ts` (basePath: `/studio`)
+- **Config**: `sanity.config.ts` (basePath: `/admin`)
 - **Schemas**: `sanity/schemas/` — project, service, certification, testimonial
 - **Structure**: `sanity/desk-structure.ts` — organized sidebar with icons
 - **Theme**: `sanity/theme.ts` — `@sanity/ui` `buildTheme` with orange primary hue, supports light/dark mode
 - **Logo**: `sanity/components/StudioLogo.tsx` — custom MasterSpace logo in Studio navbar
-- **Client**: `src/lib/sanity.ts` — GROQ queries, image URL builder, localized content helpers
-- **Data hook**: `src/hooks/use-sanity.ts` — generic fetcher with caching, loading/error states
+- **Data**: `src/lib/sanity.ts` — one GROQ query for the whole site, responsive image helper, localized content helpers
+- **Data hook**: `useContent()` from `src/lib/content-context.ts`
 
 ## Brand Identity
 
@@ -56,7 +60,7 @@ Sanity Studio is embedded at `/studio` — routing is handled via pathname check
 
 - Default language: Spanish (es)
 - Translation files: `src/i18n/{es,en}.json`
-- Storage key: `ms-lang`
+- The URL decides the language: `/` Spanish, `/en/` English (`LANG_PATHS` in `src/i18n/index.ts`)
 
 ## Environment Variables
 
@@ -68,4 +72,7 @@ Sanity Studio is embedded at `/studio` — routing is handled via pathname check
 - Use `cn()` from `@/lib/utils` for conditional class merging
 - Use CSS custom properties (`var(--background)`, etc.) for theme-aware colors
 - Use Tailwind brand tokens (`bg-ms-gold`, `text-ms-pearl`, etc.) for brand colors
-- Animations use `--ease-luxury` cubic-bezier timing
+- Animations use `--ease-luxury` cubic-bezier timing and respect `prefers-reduced-motion`
+- Layout utilities in `src/index.css`: `shell`, `section-space`, `btn` + `btn-primary`/`btn-outline`, `field`, `link-underline`, `on-dark`
+- Gold text on light surfaces uses `--primary` (`ms-bronze` in light mode), never `ms-gold`: it fails contrast
+- Design work: use the `/impeccable` skill
