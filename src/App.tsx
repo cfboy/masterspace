@@ -34,9 +34,10 @@ function App() {
         <Certifications />
         {/* <Testimonials testimonials={...} /> */}
         <Contact service={service} onServiceChange={setService} />
+        {/* Inside a landmark so screen reader users can find it */}
+        <ScrollToTop />
       </main>
       <Footer />
-      <ScrollToTop />
     </>
   );
 }
