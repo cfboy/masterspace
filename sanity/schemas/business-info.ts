@@ -1,5 +1,7 @@
 import { defineField, defineType } from 'sanity';
 
+import { imageAltFields } from './image-alt';
+
 export const businessInfo = defineType({
   name: 'businessInfo',
   title: 'Business Info',
@@ -33,6 +35,17 @@ export const businessInfo = defineType({
       type: 'string',
       fieldset: 'contact',
       validation: (rule) => rule.required(),
+    }),
+
+    // --- Home page ---
+    defineField({
+      name: 'heroImage',
+      title: 'Home Page Photo',
+      type: 'image',
+      description:
+        'Large photo at the top of the site (vertical works best). Defaults to the Microcement project cover.',
+      options: { hotspot: true },
+      fields: imageAltFields,
     }),
 
     // --- Social Media ---

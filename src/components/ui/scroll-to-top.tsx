@@ -1,31 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronUp } from 'lucide-react';
 
-export function ScrollToTop() {
-  const [visible, setVisible] = useState(false);
+import { useScrolled } from '@/hooks/use-scrolled';
+import { cn } from '@/lib/utils';
 
-  useEffect(() => {
-    const handleScroll = () => setVisible(window.scrollY > 400);
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+export function ScrollToTop() {
+  const { t } = useTranslation();
+  const visible = useScrolled(1200);
 
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.button
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.8 }}
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="bg-primary text-primary-foreground fixed right-6 bottom-6 z-50 p-3 shadow-lg transition-opacity hover:opacity-90"
-          aria-label="Scroll to top"
-        >
-          <ChevronUp size={20} />
-        </motion.button>
+    <a
+      href="#inicio"
+      aria-label={t('a11y.to_top')}
+      className={cn(
+        'bg-primary text-primary-foreground fixed right-4 bottom-4 z-30 grid size-12 place-items-center transition-[opacity,visibility] duration-200 md:right-6 md:bottom-6',
+        !visible && 'invisible opacity-0'
       )}
-    </AnimatePresence>
+    >
+      <ChevronUp size={20} aria-hidden="true" />
+    </a>
   );
 }

@@ -12,15 +12,18 @@
     "tagline": "Construction • Architectural Finishes • Design Innovation",
     "headline": "Elevating the standard of construction in Puerto Rico",
     "cta": "View Projects",
-    "cta_secondary": "Contact Us"
+    "cta_secondary": "Contact Us",
+    "lead": "Microcement, Venetian plaster and residential and commercial remodeling, from structure to final finishes."
   },
   "services": {
-    "title": "Our Services",
-    "subtitle": "Comprehensive construction and design solutions"
+    "title": "Construction and finishing services",
+    "subtitle": "Comprehensive construction and design solutions",
+    "quote": "Request a quote",
+    "quote_for": "Request a quote for {{service}}",
+    "photo_alt": "{{service}}, work {{n}} by Master Space LLC"
   },
   "about": {
     "title": "About Us",
-    "subtitle": "Excellence in every project",
     "description": "At MasterSpace LLC we combine European technique with comprehensive project management to deliver exceptional results. From structure to final finishes, we control every phase of the construction process with the highest quality standards.",
     "mission_title": "Mission",
     "mission": "To elevate the standard of construction and architectural finishes in Puerto Rico, combining innovative techniques with an unwavering commitment to quality and client satisfaction.",
@@ -32,33 +35,20 @@
       "technique": "Advanced Technique",
       "quality": "Quality Control"
     },
-    "founder_role": "Founder & Director",
-    "image_placeholder": "Project photo",
     "stat_years": "Years of experience",
     "stat_projects": "Projects completed",
     "stat_certs": "Certifications"
   },
   "portfolio": {
-    "title": "Portfolio",
+    "title": "Projects in Puerto Rico",
     "subtitle": "Our projects speak for themselves",
-    "view_more": "View more",
-    "photoCount": "{{count}} photos",
-    "filters": {
-      "all": "All",
-      "residential": "Residential",
-      "commercial": "Commercial",
-      "finishes": "Finishes",
-      "coatings": "Coatings"
-    }
+    "cover_alt": "{{title}}, a Master Space LLC project in {{location}}",
+    "view_gallery": "View {{title}} gallery"
   },
   "certifications": {
-    "title": "Certifications",
-    "subtitle": "Backed by the best"
+    "title": "Certifications"
   },
-  "testimonials": {
-    "title": "Testimonials",
-    "subtitle": "What our clients say"
-  },
+  "testimonials": {},
   "contact": {
     "title": "Contact Us",
     "subtitle": "Start your project today",
@@ -75,12 +65,38 @@
     "phone_label": "Phone",
     "email_label": "Email",
     "location_label": "Location",
-    "social_label": "Social Media"
+    "optional": "(optional)",
+    "sending": "Sending…",
+    "error": "We couldn't send your message. Try again, call us at {{phone}} or write to {{email}}."
   },
   "footer": {
-    "tagline": "Modern Design",
     "links": "Links",
-    "copyright": "© {{year}} MasterSpace LLC. All rights reserved.",
-    "crafted": "Crafted with precision"
+    "copyright": "© {{year}} MasterSpace LLC. All rights reserved."
+  },
+  "a11y": {
+    "skip": "Skip to content",
+    "main_nav": "Main",
+    "footer_nav": "Footer",
+    "open_menu": "Open menu",
+    "close_menu": "Close menu",
+    "home": "Master Space LLC, home",
+    "to_light": "Use light theme",
+    "to_dark": "Use dark theme",
+    "to_top": "Back to top",
+    "new_tab": "(opens in a new tab)",
+    "call": "Call {{phone}}"
+  },
+  "gallery": {
+    "photos_one": "{{count}} photo",
+    "photos_other": "{{count}} photos",
+    "videos_one": "{{count}} video",
+    "videos_other": "{{count}} videos",
+    "view_photos_one": "View {{count}} photo",
+    "view_photos_other": "View {{count}} photos",
+    "position": "{{current}} of {{total}}",
+    "label": "Gallery",
+    "previous": "Previous",
+    "next": "Next",
+    "close": "Close"
   }
 }

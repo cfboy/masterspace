@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
 import { About } from '@/components/sections/about';
 import { Certifications } from '@/components/sections/certifications';
 import { Contact } from '@/components/sections/contact';
@@ -10,19 +13,31 @@ import { Services } from '@/components/sections/services';
 import { ScrollToTop } from '@/components/ui/scroll-to-top';
 
 function App() {
+  const { t } = useTranslation();
+  // "Request a quote" links preselect the service in the contact form
+  const [service, setService] = useState('');
+
   return (
-    <div className="bg-background text-foreground min-h-screen transition-colors duration-300">
+    <>
+      <a
+        href="#contenido"
+        className="btn btn-primary fixed top-3 left-3 z-[60] -translate-y-24 focus:translate-y-0"
+      >
+        {t('a11y.skip')}
+      </a>
       <Navbar />
-      <Hero />
-      <Services />
-      <About />
-      <Portfolio />
-      <Certifications />
-      {/* <Testimonials /> */}
-      <Contact />
+      <main id="contenido" tabIndex={-1} className="outline-none">
+        <Hero />
+        <Services onQuote={setService} />
+        <Portfolio />
+        <About />
+        <Certifications />
+        {/* <Testimonials testimonials={...} /> */}
+        <Contact service={service} onServiceChange={setService} />
+      </main>
       <Footer />
       <ScrollToTop />
-    </div>
+    </>
   );
 }
 

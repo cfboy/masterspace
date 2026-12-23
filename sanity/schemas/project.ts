@@ -1,6 +1,8 @@
 import { orderRankField } from '@sanity/orderable-document-list';
 import { defineField, defineType } from 'sanity';
 
+import { imageAltFields } from './image-alt';
+
 export const project = defineType({
   name: 'project',
   title: 'Project',
@@ -57,6 +59,7 @@ export const project = defineType({
       title: 'Cover Image',
       type: 'image',
       options: { hotspot: true },
+      fields: imageAltFields,
       validation: (rule) => rule.required(),
     }),
     defineField({
@@ -64,7 +67,7 @@ export const project = defineType({
       title: 'Photo & Video Album',
       type: 'array',
       of: [
-        { type: 'image', title: 'Image', options: { hotspot: true } },
+        { type: 'image', title: 'Image', options: { hotspot: true }, fields: imageAltFields },
         { type: 'file', title: 'Video' },
       ],
       validation: (rule) => rule.required().min(1),

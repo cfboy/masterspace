@@ -1,134 +1,136 @@
-import { useEffect, useState } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, X } from 'lucide-react';
+import { Menu, Phone, X } from 'lucide-react';
 
 import { LanguageToggle } from '@/components/ui/language-toggle';
 import { Logo } from '@/components/ui/logo';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { useScrollSpy } from '@/hooks/use-scroll-spy';
+import { useScrolled } from '@/hooks/use-scrolled';
 import { NAV_LINKS } from '@/lib/constants';
+import { useContent } from '@/lib/content-context';
+import { telHref } from '@/lib/sanity';
 import { cn } from '@/lib/utils';
 
-const sectionIds = NAV_LINKS.map((l) => l.href.slice(1));
+const sectionIds = ['inicio', ...NAV_LINKS.map((l) => l.href.slice(1))];
 
 export function Navbar() {
   const { t } = useTranslation();
-  const [scrolled, setScrolled] = useState(() => window.scrollY > 10);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const { business } = useContent();
+  const scrolled = useScrolled(10);
   const activeId = useScrollSpy(sectionIds);
-
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 10);
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  useEffect(() => {
-    document.body.style.overflow = mobileOpen ? 'hidden' : '';
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [mobileOpen]);
+  const menuRef = useRef<HTMLDialogElement>(null);
+  const isActive = (href: string) => activeId === href.slice(1);
+  const closeMenu = () => menuRef.current?.close();
 
   return (
     <>
-      {/* When not scrolled, force dark token values so all children render correctly over the dark Hero */}
-      <nav
+      <header
         className={cn(
-          'fixed top-0 right-0 left-0 z-50 border-b transition-[background-color,border-color] duration-300',
+          'fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color] duration-300',
           scrolled
-            ? 'border-border bg-background/90 backdrop-blur-md'
-            : 'text-ms-white border-transparent bg-transparent [--foreground:var(--color-ms-white)] [--muted-foreground:var(--color-ms-ash)] [--primary:var(--color-ms-gold)]'
+            ? 'border-border bg-background text-foreground'
+            : 'on-dark border-transparent bg-transparent'
         )}
       >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 md:h-20 md:px-12">
-          {/* Logo */}
-          <a href="#inicio" aria-label="MasterSpace LLC — inicio">
-            <Logo width={76} className="text-primary md:hidden" />
-            <Logo width={110} className="text-primary hidden md:block" />
+        <div className="shell flex h-16 items-center justify-between gap-4 md:h-20">
+          <a href="#inicio" aria-label={t('a11y.home')} className="text-primary shrink-0">
+            <Logo className="w-20 md:w-28" />
           </a>
 
-          {/* Desktop nav — center */}
-          <div className="hidden items-center gap-8 lg:flex">
-            {NAV_LINKS.slice(1, -1).map((link) => (
-              <a
-                key={link.key}
-                href={link.href}
-                className={cn(
-                  'font-sans text-xs tracking-[0.12em] uppercase transition-colors',
-                  activeId === link.href.slice(1)
-                    ? 'text-primary'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {t(link.key)}
-              </a>
-            ))}
-          </div>
-
-          {/* Desktop right */}
-          <div className="hidden items-center gap-4 lg:flex">
-            <LanguageToggle />
-            <ThemeToggle />
-            <a
-              href="#contacto"
-              className="text-primary hover:text-foreground font-sans text-xs tracking-[0.12em] uppercase transition-colors"
-            >
-              {t('nav.contact')}
-            </a>
-          </div>
-
-          {/* Mobile hamburger */}
-          <button
-            className="text-foreground lg:hidden"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label="Toggle menu"
-          >
-            {mobileOpen ? <X size={22} /> : <Menu size={22} />}
-          </button>
-        </div>
-
-        {/* Progress line at bottom of nav */}
-      </nav>
-
-      {/* Mobile overlay — full-screen */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="bg-background fixed inset-0 z-40 flex flex-col px-8 pt-24 pb-12"
-          >
-            <nav className="flex flex-col gap-0">
-              {NAV_LINKS.map((link, i) => (
-                <motion.a
-                  key={link.key}
-                  href={link.href}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.06, ease: [0.16, 1, 0.3, 1], duration: 0.4 }}
-                  onClick={() => setMobileOpen(false)}
-                  className={cn(
-                    'font-display border-border border-b py-5 text-2xl transition-colors',
-                    activeId === link.href.slice(1) ? 'text-primary' : 'text-foreground'
-                  )}
-                >
-                  {t(link.key)}
-                </motion.a>
+          <nav aria-label={t('a11y.main_nav')} className="hidden lg:block">
+            <ul className="flex gap-2">
+              {NAV_LINKS.slice(0, -1).map((link) => (
+                <li key={link.key}>
+                  <a
+                    href={link.href}
+                    aria-current={isActive(link.href) ? 'true' : undefined}
+                    className={cn(
+                      'hover:text-primary inline-flex min-h-11 items-center px-3 font-sans text-[0.9375rem] transition-colors',
+                      isActive(link.href) && 'text-primary'
+                    )}
+                  >
+                    {t(link.key)}
+                  </a>
+                </li>
               ))}
-            </nav>
+            </ul>
+          </nav>
 
-            <div className="mt-auto flex items-center gap-4 pt-8">
-              <LanguageToggle />
+          <div className="flex items-center gap-1 md:gap-2">
+            <LanguageToggle />
+            <div className="hidden lg:block">
               <ThemeToggle />
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <a href="#contacto" className="btn btn-primary hidden min-h-11 px-5 lg:inline-flex">
+              {t('nav.contact')}
+            </a>
+            <a
+              href={telHref(business.phone)}
+              aria-label={t('a11y.call', { phone: business.phone })}
+              className="hover:text-primary grid size-11 place-items-center lg:hidden"
+            >
+              <Phone size={20} aria-hidden="true" />
+            </a>
+            <button
+              type="button"
+              className="hover:text-primary -mr-2.5 grid size-11 place-items-center lg:hidden"
+              onClick={() => menuRef.current?.showModal()}
+              aria-label={t('a11y.open_menu')}
+              aria-haspopup="dialog"
+            >
+              <Menu size={24} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Native modal dialog: focus trap, Escape and focus return come from the browser */}
+      <dialog
+        ref={menuRef}
+        aria-label={t('a11y.main_nav')}
+        className="menu-dialog bg-background text-foreground m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto"
+      >
+        <div className="flex min-h-full flex-col pb-10">
+          <div className="shell flex h-16 shrink-0 items-center justify-between md:h-20">
+            <Logo className="text-primary w-20 md:w-28" />
+            <button
+              type="button"
+              className="hover:text-primary -mr-2.5 grid size-11 place-items-center"
+              onClick={closeMenu}
+              aria-label={t('a11y.close_menu')}
+            >
+              <X size={24} aria-hidden="true" />
+            </button>
+          </div>
+          <nav aria-label={t('a11y.main_nav')} className="shell mt-4">
+            <ul>
+              {NAV_LINKS.map((link) => (
+                <li key={link.key} className="border-border border-b">
+                  <a
+                    href={link.href}
+                    onClick={closeMenu}
+                    aria-current={isActive(link.href) ? 'true' : undefined}
+                    className={cn(
+                      'font-display block py-4 text-2xl',
+                      isActive(link.href) && 'text-primary'
+                    )}
+                  >
+                    {t(link.key)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="shell mt-auto flex items-center justify-between pt-8">
+            <a href={telHref(business.phone)} className="link-underline py-2 text-lg">
+              {business.phone}
+            </a>
+            <ThemeToggle />
+          </div>
+        </div>
+      </dialog>
     </>
   );
 }

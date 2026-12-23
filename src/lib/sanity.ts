@@ -1,27 +1,36 @@
-import { createClient } from '@sanity/client';
 import { createImageUrlBuilder } from '@sanity/image-url';
 import type { SanityImageSource } from '@sanity/image-url';
 
-export const sanityClient = createClient({
-  projectId: import.meta.env.VITE_SANITY_PROJECT_ID,
-  dataset: import.meta.env.VITE_SANITY_DATASET || 'production',
-  apiVersion: '2025-03-14',
-  useCdn: true,
-});
+// Public identifiers (also in sanity.config.ts) — safe defaults for builds without env vars
+const PROJECT_ID = import.meta.env.VITE_SANITY_PROJECT_ID || 'ls1g2tok';
+const DATASET = import.meta.env.VITE_SANITY_DATASET || 'production';
+const API_VERSION = '2025-03-14';
 
-const builder = createImageUrlBuilder(sanityClient);
+const builder = createImageUrlBuilder({ projectId: PROJECT_ID, dataset: DATASET });
 
 export function urlFor(source: SanityImageSource) {
-  return builder.image(source);
+  return builder.image(source).auto('format').quality(75);
+}
+
+/** Responsive `src` + `srcSet`. `ratio` (width / height) crops around the CMS hotspot. */
+export function responsiveImage(source: SanityImageSource, widths: number[], ratio?: number) {
+  const url = (w: number) => {
+    const image = urlFor(source).width(w);
+    return (ratio ? image.height(Math.round(w / ratio)).fit('crop') : image.fit('max')).url();
+  };
+  return {
+    src: url(widths[Math.floor(widths.length / 2)]),
+    srcSet: widths.map((w) => `${url(w)} ${w}w`).join(', '),
+  };
 }
 
 // ---------- i18n helper ----------
 
-type Lang = 'es' | 'en';
+export type Lang = 'es' | 'en';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function localized(doc: any, field: string, lang: Lang): string {
-  return (doc[`${field}_${lang}`] as string) || (doc[`${field}_es`] as string) || '';
+  return ((doc[`${field}_${lang}`] as string) || (doc[`${field}_es`] as string) || '').trim();
 }
 
 // ---------- Types ----------
@@ -33,40 +42,33 @@ export interface SanityProject {
   title_en: string;
   location_es: string;
   location_en: string;
-  cover: SanityImageSource;
-  album: SanityMediaItem[];
+  cover: SanityMediaItem;
+  album: SanityMediaItem[] | null;
 }
 
 export interface SanityService {
   _id: string;
   key: string;
-  icon: SanityIconPicker;
   title_es: string;
   title_en: string;
   description_es: string;
   description_en: string;
-  media: SanityMediaItem[];
-}
-
-export interface SanityIconPicker {
-  provider: string;
-  name: string;
+  media: SanityMediaItem[] | null;
 }
 
 export interface SanityMediaItem {
   _type: 'image' | 'file';
   asset: {
-    _ref: string;
+    _ref?: string;
     url?: string;
-    mimeType?: string;
   };
+  alt_es?: string;
+  alt_en?: string;
 }
 
 export interface SanityCertification {
   _id: string;
   key: string;
-  icon: SanityIconPicker;
-  accent: string;
   title_es: string;
   title_en: string;
   institution_es: string;
@@ -94,8 +96,18 @@ export interface SanityBusinessInfo {
   founderRole_es: string;
   founderRole_en: string;
   founderImage?: SanityImageSource;
+  heroImage?: SanityMediaItem;
   yearsExperience: number;
   projectsCompleted: number;
+}
+
+export interface SiteContent {
+  projects: SanityProject[];
+  services: SanityService[];
+  certifications: SanityCertification[];
+  business: SanityBusinessInfo;
+  /** Most recent edit in the CMS — used as sitemap `lastmod` */
+  updatedAt: string | null;
 }
 
 // ---------- Defaults (fallback when CMS is empty) ----------
@@ -113,81 +125,68 @@ export const DEFAULT_BUSINESS_INFO: SanityBusinessInfo = {
   projectsCompleted: 200,
 };
 
-// ---------- Queries ----------
+// ---------- Query ----------
 
-const PROJECT_QUERY = `*[_type == "project"] | order(orderRank asc) {
-  _id, key,
-  title_es, title_en,
-  location_es, location_en,
-  cover,
-  album[] {
-    _type,
-    _type == "image" => {
-      asset->,
-      hotspot, crop
-    },
-    _type == "file" => {
-      asset-> { _ref, url, mimeType }
-    }
-  }
+const MEDIA = `{
+  _type, alt_es, alt_en,
+  _type == "image" => { asset, hotspot, crop },
+  _type == "file" => { "asset": { "url": asset->url } }
 }`;
 
-const SERVICE_QUERY = `*[_type == "service"] | order(orderRank asc) {
-  _id, key, icon,
-  title_es, title_en,
-  description_es, description_en,
-  media[] {
-    _type,
-    _type == "image" => {
-      asset->,
-      hotspot, crop
-    },
-    _type == "file" => {
-      asset-> { _ref, url, mimeType }
-    }
-  }
+const CONTENT_QUERY = `{
+  "projects": *[_type == "project"] | order(orderRank asc) {
+    _id, key, title_es, title_en, location_es, location_en, cover, album[] ${MEDIA}
+  },
+  "services": *[_type == "service"] | order(orderRank asc) {
+    _id, key, title_es, title_en, description_es, description_en, media[] ${MEDIA}
+  },
+  "certifications": *[_type == "certification"] | order(orderRank asc) {
+    _id, key, title_es, title_en, institution_es, institution_en, description_es, description_en
+  },
+  "business": *[_type == "businessInfo" && _id == "businessInfo"][0] {
+    phone, email, location, instagram, facebook,
+    founderName, founderRole_es, founderRole_en, founderImage, heroImage,
+    yearsExperience, projectsCompleted
+  },
+  "updatedAt": *[_type in ["project", "service", "certification", "businessInfo"]]
+    | order(_updatedAt desc)[0]._updatedAt
 }`;
 
-const CERTIFICATION_QUERY = `*[_type == "certification"] | order(orderRank asc) {
-  _id, key, icon, accent,
-  title_es, title_en,
-  institution_es, institution_en,
-  description_es, description_en
-}`;
-
-const TESTIMONIAL_QUERY = `*[_type == "testimonial"] | order(orderRank asc) {
-  _id, name,
-  project_es, project_en,
-  quote_es, quote_en
-}`;
-
-const BUSINESS_INFO_QUERY = `*[_type == "businessInfo" && _id == "businessInfo"][0] {
-  phone, email, location,
-  instagram, facebook,
-  founderName, founderRole_es, founderRole_en, founderImage,
-  yearsExperience, projectsCompleted,
-  "certificationsCount": count(*[_type == "certification"])
-}`;
-
-// ---------- Fetchers ----------
-
-export async function fetchProjects(): Promise<SanityProject[]> {
-  return sanityClient.fetch(PROJECT_QUERY);
+/** Plain fetch against the public CDN keeps the Sanity client out of the public bundle. */
+export async function fetchContent(): Promise<SiteContent> {
+  const query = encodeURIComponent(CONTENT_QUERY.replace(/\s+/g, ' '));
+  const res = await fetch(
+    `https://${PROJECT_ID}.apicdn.sanity.io/v${API_VERSION}/data/query/${DATASET}?query=${query}&perspective=published`
+  );
+  if (!res.ok) throw new Error(`Sanity responded ${res.status}`);
+  const { result } = (await res.json()) as { result: SiteContent };
+  return { ...result, business: result.business ?? DEFAULT_BUSINESS_INFO };
 }
 
-export async function fetchServices(): Promise<SanityService[]> {
-  return sanityClient.fetch(SERVICE_QUERY);
+export const EMPTY_CONTENT: SiteContent = {
+  projects: [],
+  services: [],
+  certifications: [],
+  business: DEFAULT_BUSINESS_INFO,
+  updatedAt: null,
+};
+
+// ---------- Media helpers ----------
+
+export const isVideo = (item: SanityMediaItem) => item._type === 'file';
+
+export const imagesOf = (media: SanityMediaItem[] | null | undefined) =>
+  (media ?? []).filter((m) => !isVideo(m) && m.asset);
+
+export function heroImageOf({ business, projects }: SiteContent) {
+  if (business.heroImage?.asset) return { image: business.heroImage, project: null };
+  const project = projects.find((p) => p.key.trim() === 'Microcement') ?? projects[0];
+  return project ? { image: project.cover, project } : null;
 }
 
-export async function fetchCertifications(): Promise<SanityCertification[]> {
-  return sanityClient.fetch(CERTIFICATION_QUERY);
-}
+export const HERO_WIDTHS = [480, 720, 960, 1280];
+export const HERO_RATIO = 4 / 5;
+export const HERO_SIZES = '(min-width: 1024px) 42vw, 100vw';
 
-export async function fetchTestimonials(): Promise<SanityTestimonial[]> {
-  return sanityClient.fetch(TESTIMONIAL_QUERY);
-}
-
-export async function fetchBusinessInfo(): Promise<SanityBusinessInfo> {
-  const result = await sanityClient.fetch<SanityBusinessInfo | null>(BUSINESS_INFO_QUERY);
-  return result ?? DEFAULT_BUSINESS_INFO;
-}
+export const telHref = (phone: string) =>
+  `tel:+1${phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '')}`;

@@ -1,26 +1,38 @@
 import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 
-const root = document.getElementById('root')!;
+import { createI18n, langFromPath } from '@/i18n';
+import { EMPTY_CONTENT, type SiteContent, fetchContent } from '@/lib/sanity';
 
-if (window.location.pathname.startsWith('/admin')) {
-  // Lazy-load Studio — keeps it out of the main site bundle
-  import('./studio/StudioPage').then(({ default: StudioPage }) => {
-    createRoot(root).render(
-      <StrictMode>
-        <StudioPage />
-      </StrictMode>
-    );
-  });
+import { Root } from './Root';
+import './index.css';
+
+const container = document.getElementById('root')!;
+const lang = langFromPath(window.location.pathname);
+const i18n = createI18n(lang);
+const baked = document.getElementById('ms-content')?.textContent;
+
+if (baked) {
+  // Production: scripts/prerender.mjs already rendered this page
+  hydrateRoot(
+    container,
+    <StrictMode>
+      <Root i18n={i18n} initialContent={JSON.parse(baked) as SiteContent} revalidate />
+    </StrictMode>
+  );
 } else {
-  // Main website — load Tailwind CSS and i18n only for the public site
-  import('./index.css');
-  import('./i18n');
-  import('./App').then(({ default: App }) => {
-    createRoot(root).render(
-      <StrictMode>
-        <App />
-      </StrictMode>
-    );
-  });
+  // Dev server: no prerendered markup, fetch first
+  document.documentElement.lang = lang;
+  fetchContent()
+    .catch((err: unknown) => {
+      console.error('Sanity content unavailable:', err);
+      return EMPTY_CONTENT;
+    })
+    .then((content) => {
+      createRoot(container).render(
+        <StrictMode>
+          <Root i18n={i18n} initialContent={content} />
+        </StrictMode>
+      );
+    });
 }

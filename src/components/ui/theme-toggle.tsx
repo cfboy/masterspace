@@ -1,17 +1,22 @@
+import { useTranslation } from 'react-i18next';
+
 import { Moon, Sun } from 'lucide-react';
 
 import { useTheme } from '@/hooks/use-theme';
 
 export function ThemeToggle() {
+  const { t } = useTranslation();
   const { theme, toggleTheme } = useTheme();
+  const Icon = theme === 'dark' ? Sun : Moon;
 
   return (
     <button
+      type="button"
       onClick={toggleTheme}
-      className="border-border text-muted-foreground hover:border-primary hover:text-primary border p-2 transition-colors"
-      aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+      className="hover:text-primary grid size-11 place-items-center transition-colors"
+      aria-label={t(theme === 'dark' ? 'a11y.to_light' : 'a11y.to_dark')}
     >
-      {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+      <Icon size={18} aria-hidden="true" />
     </button>
   );
 }

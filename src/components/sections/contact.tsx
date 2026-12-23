@@ -1,26 +1,40 @@
-import { useCallback, useState } from 'react';
+import { type SyntheticEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { motion } from 'framer-motion';
+import { ExternalLink } from '@/components/ui/external-link';
+import { useLang } from '@/i18n';
+import { useContent } from '@/lib/content-context';
+import { localized, telHref } from '@/lib/sanity';
 
-import { useBusinessInfo } from '@/hooks/use-business-info';
-import { useSanity } from '@/hooks/use-sanity';
-import { type SanityService, fetchServices, localized } from '@/lib/sanity';
+type Status = 'idle' | 'sending' | 'sent' | 'error';
 
-export function Contact() {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.language as 'es' | 'en';
-  const { data: services } = useSanity(
-    useCallback(() => fetchServices(), []),
-    'services'
-  );
-  const biz = useBusinessInfo();
-  const [submitted, setSubmitted] = useState(false);
+interface ContactProps {
+  service: string;
+  onServiceChange: (serviceKey: string) => void;
+}
 
-  const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
+const FIELDS = [
+  { name: 'name', type: 'text', autoComplete: 'name', required: true },
+  { name: 'email', type: 'email', autoComplete: 'email', required: true },
+  { name: 'phone', type: 'tel', autoComplete: 'tel', required: false },
+] as const;
+
+export function Contact({ service, onServiceChange }: ContactProps) {
+  const { t } = useTranslation();
+  const lang = useLang();
+  const { services, business: biz } = useContent();
+  const [status, setStatus] = useState<Status>('idle');
+  const successRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (status === 'sent') successRef.current?.focus();
+  }, [status]);
+
+  const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const form = e.currentTarget;
-    const formData = new FormData(form);
+    if (status === 'sending') return;
+    const formData = new FormData(e.currentTarget);
+    setStatus('sending');
 
     try {
       const res = await fetch('/', {
@@ -28,189 +42,145 @@ export function Contact() {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams(formData as unknown as Record<string, string>).toString(),
       });
-      if (res.ok) {
-        setSubmitted(true);
-      } else {
-        console.error('Form submission failed:', res.status);
-      }
-    } catch (err) {
-      console.error('Form submission error:', err);
+      setStatus(res.ok ? 'sent' : 'error');
+    } catch {
+      setStatus('error');
     }
   };
 
+  const details = [
+    { label: t('contact.phone_label'), text: biz.phone, href: telHref(biz.phone) },
+    { label: t('contact.email_label'), text: biz.email, href: `mailto:${biz.email}` },
+    { label: t('contact.location_label'), text: biz.location },
+  ];
+
   return (
-    <section id="contacto" className="bg-card px-6 py-24 md:px-12 md:py-36">
-      <div className="mx-auto max-w-7xl">
-        {/* Header */}
-        <div className="mb-16 flex items-center gap-6">
-          <span className="text-primary font-sans text-xs tracking-[0.25em] uppercase">
-            {t('nav.contact')}
-          </span>
-          <div className="bg-border h-px flex-1" />
+    <section id="contacto" aria-labelledby="contacto-title" className="section-space">
+      <div className="shell grid gap-14 lg:grid-cols-[1fr_1.2fr] lg:gap-20">
+        <div>
+          <h2 id="contacto-title" className="font-display text-3xl leading-tight md:text-5xl">
+            {t('contact.subtitle')}
+          </h2>
+          <dl className="mt-10 space-y-6">
+            {details.map(({ label, text, href }) => (
+              <div key={label}>
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="mt-1 text-xl break-words">
+                  {href ? (
+                    <a href={href} className="link-underline inline-block py-1">
+                      {text}
+                    </a>
+                  ) : (
+                    text
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-8 flex flex-wrap gap-x-8 text-lg">
+            {biz.instagram && (
+              <ExternalLink href={biz.instagram} className="link-underline py-2">
+                Instagram
+              </ExternalLink>
+            )}
+            {biz.facebook && (
+              <ExternalLink href={biz.facebook} className="link-underline py-2">
+                Facebook
+              </ExternalLink>
+            )}
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-20 lg:grid-cols-2 lg:gap-32">
-          {/* Left — large statement + contact details */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          >
-            <h2 className="font-display text-foreground mb-12 text-3xl leading-tight md:text-4xl lg:text-5xl">
-              {t('contact.subtitle')}
-            </h2>
+        <div className="bg-card border-border border p-6 md:p-10">
+          {status === 'sent' ? (
+            <p
+              ref={successRef}
+              tabIndex={-1}
+              role="status"
+              className="font-display text-2xl leading-snug outline-none"
+            >
+              {t('contact.success')}
+            </p>
+          ) : (
+            // Registered with Netlify through the hidden form in index.html
+            <form name="contact" method="POST" onSubmit={handleSubmit}>
+              <input type="hidden" name="form-name" value="contact" />
+              <p hidden>
+                <label>
+                  Don&apos;t fill this out: <input name="bot-field" tabIndex={-1} />
+                </label>
+              </p>
 
-            {/* Contact info — minimal list */}
-            <div className="space-y-6">
-              <div>
-                <p className="text-muted-foreground mb-1 font-sans text-xs tracking-[0.15em] uppercase">
-                  {t('contact.phone_label')}
-                </p>
-                <a
-                  href={`tel:+1${biz.phone.replace(/\D/g, '')}`}
-                  className="font-body text-foreground hover:text-primary text-base transition-colors"
-                >
-                  {biz.phone}
-                </a>
-              </div>
-              <div className="bg-border h-px" />
-              <div>
-                <p className="text-muted-foreground mb-1 font-sans text-xs tracking-[0.15em] uppercase">
-                  {t('contact.email_label')}
-                </p>
-                <a
-                  href={`mailto:${biz.email}`}
-                  className="font-body text-foreground hover:text-primary text-base transition-colors"
-                >
-                  {biz.email}
-                </a>
-              </div>
-              <div className="bg-border h-px" />
-              <div>
-                <p className="text-muted-foreground mb-1 font-sans text-xs tracking-[0.15em] uppercase">
-                  {t('contact.location_label')}
-                </p>
-                <p className="font-body text-foreground">{biz.location}</p>
-              </div>
-              <div className="bg-border h-px" />
-              <div className="flex gap-6">
-                <a
-                  href={biz.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted-foreground hover:text-primary font-sans text-xs tracking-wide uppercase transition-colors"
-                >
-                  Instagram
-                </a>
-                <a
-                  href={biz.facebook}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted-foreground hover:text-primary font-sans text-xs tracking-wide uppercase transition-colors"
-                >
-                  Facebook
-                </a>
-              </div>
-            </div>
-          </motion.div>
+              <h3 className="font-display text-2xl leading-snug">{t('contact.form_heading')}</h3>
+              <p className="text-muted-foreground mt-2 text-lg">{t('contact.form_subheading')}</p>
 
-          {/* Right — form */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-          >
-            {submitted ? (
-              <div className="flex h-full items-center">
-                <p className="font-display text-foreground text-2xl">{t('contact.success')}</p>
-              </div>
-            ) : (
-              <form
-                name="contact"
-                method="POST"
-                data-netlify="true"
-                netlify-honeypot="bot-field"
-                onSubmit={handleSubmit}
-                className="space-y-8"
-              >
-                {/* Netlify hidden fields */}
-                <input type="hidden" name="form-name" value="contact" />
-                <p className="hidden">
-                  <label>
-                    Don&apos;t fill this out: <input name="bot-field" />
-                  </label>
-                </p>
-
-                <div className="mb-2">
-                  <h3 className="font-display text-foreground mb-2 text-xl md:text-2xl">
-                    {t('contact.form_heading')}
-                  </h3>
-                  <p className="font-body text-muted-foreground text-sm">
-                    {t('contact.form_subheading')}
-                  </p>
-                </div>
-                {/* Field — borderless bottom-line style */}
-                {[
-                  { label: t('contact.name'), name: 'name', type: 'text', required: true },
-                  { label: t('contact.email'), name: 'email', type: 'email', required: true },
-                  { label: t('contact.phone'), name: 'phone', type: 'tel', required: false },
-                ].map(({ label, name, type, required }) => (
-                  <div key={name} className="group">
-                    <label className="text-muted-foreground mb-2 block font-sans text-xs tracking-[0.15em] uppercase">
-                      {label}
+              <div className="mt-8 grid gap-6 sm:grid-cols-2">
+                {FIELDS.map(({ name, type, autoComplete, required }) => (
+                  <div key={name} className={name === 'name' ? 'sm:col-span-2' : undefined}>
+                    <label htmlFor={`contact-${name}`} className="mb-2 block text-lg">
+                      {t(`contact.${name}`)}
+                      {!required && (
+                        <span className="text-muted-foreground"> {t('contact.optional')}</span>
+                      )}
                     </label>
                     <input
+                      id={`contact-${name}`}
                       name={name}
                       type={type}
+                      autoComplete={autoComplete}
                       required={required}
-                      className="border-border font-body text-foreground placeholder:text-muted-foreground/40 focus:border-primary w-full border-b bg-transparent pb-3 transition-colors outline-none"
+                      className="field"
                     />
                   </div>
                 ))}
 
-                <div>
-                  <label className="text-muted-foreground mb-2 block font-sans text-xs tracking-[0.15em] uppercase">
+                <div className="sm:col-span-2">
+                  <label htmlFor="contact-service" className="mb-2 block text-lg">
                     {t('contact.service')}
                   </label>
                   <select
+                    id="contact-service"
                     name="service"
                     required
-                    className="border-border font-body text-foreground focus:border-primary w-full border-b bg-transparent pb-3 transition-colors outline-none"
+                    value={service}
+                    onChange={(e) => onServiceChange(e.target.value)}
+                    className="field"
                   >
-                    <option value="" className="bg-card text-foreground">
-                      {t('contact.select_service')}
-                    </option>
-                    {services?.map((s: SanityService) => (
-                      <option key={s._id} value={s.key} className="bg-card text-foreground">
-                        {localized(s, 'title', lang as 'es' | 'en')}
+                    <option value="">{t('contact.select_service')}</option>
+                    {services.map((s) => (
+                      <option key={s._id} value={s.key}>
+                        {localized(s, 'title', lang)}
                       </option>
                     ))}
                   </select>
                 </div>
 
-                <div>
-                  <label className="text-muted-foreground mb-2 block font-sans text-xs tracking-[0.15em] uppercase">
+                <div className="sm:col-span-2">
+                  <label htmlFor="contact-message" className="mb-2 block text-lg">
                     {t('contact.message')}
                   </label>
                   <textarea
+                    id="contact-message"
                     name="message"
                     required
-                    rows={4}
-                    className="border-border font-body text-foreground placeholder:text-muted-foreground/40 focus:border-primary w-full resize-none border-b bg-transparent pb-3 transition-colors outline-none"
+                    rows={5}
+                    className="field resize-y"
                   />
                 </div>
+              </div>
 
-                <button
-                  type="submit"
-                  className="font-body bg-primary text-primary-foreground w-full px-8 py-3.5 text-sm font-bold transition-opacity hover:opacity-85 md:w-auto"
-                >
-                  {t('contact.send')}
-                </button>
-              </form>
-            )}
-          </motion.div>
+              <button
+                type="submit"
+                disabled={status === 'sending'}
+                className="btn btn-primary mt-8 w-full sm:w-auto"
+              >
+                {t(status === 'sending' ? 'contact.sending' : 'contact.send')}
+              </button>
+              <p role="alert" className="text-destructive mt-4 text-lg empty:hidden">
+                {status === 'error' && t('contact.error', { phone: biz.phone, email: biz.email })}
+              </p>
+            </form>
+          )}
         </div>
       </div>
     </section>

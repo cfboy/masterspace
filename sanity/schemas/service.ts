@@ -1,6 +1,8 @@
 import { orderRankField } from '@sanity/orderable-document-list';
 import { defineField, defineType } from 'sanity';
 
+import { imageAltFields } from './image-alt';
+
 export const service = defineType({
   name: 'service',
   title: 'Service',
@@ -71,6 +73,7 @@ export const service = defineType({
           type: 'image',
           title: 'Image',
           options: { hotspot: true },
+          fields: imageAltFields,
         },
         {
           type: 'file',
